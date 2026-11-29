@@ -199,8 +199,13 @@ function IslandMaker(x, y, w, h)
   table.insert(State.map, tl)
   for i=1, w do
     for j=1, h do
+      local centerVal = 26
+      local centerVars = {12, 13, 14, 15, 16, 28, 29, 30, 31, 32}
+      if math.floor(math.random() * 10) < 2 then
+        centerVal = centerVars[math.ceil(math.random(#centerVars))]
+      end 
       local center = {
-        spr = 26,
+        spr = centerVal,
         x = x + 16 * i,
         y = y + 16 * j
       }
@@ -265,7 +270,11 @@ end
 function MapDraw(map)
   local map = map
   for i=1, #map do
-    gfx.spr(map[i].spr, map[i].x + State.worldPos.x, map[i].y + State.worldPos.y)
+    local xPos = map[i].x + State.worldPos.x
+    local yPos = map[i].y + State.worldPos.y
+    if xPos > -16 and xPos < gameW and yPos > -16 and yPos < gameH then
+      gfx.spr(map[i].spr, xPos, yPos)
+    end
   end
 end
 
@@ -290,6 +299,14 @@ function InputHandler(dt)
     if input.pressed(input.BTN1) then
       print("worldPos.x: " .. State.worldPos.x)
       print("worldPos.y: " .. State.worldPos.y)
+      for i=1, #State.map do
+        if State.map[i].spr == 9 then
+          print("screen width: " .. gameW)
+          print("screen height: ".. gameH)
+          print("mapX: " .. State.map[i].x + State.worldPos.x)
+          print("mapY: " .. State.map[i].y + State.worldPos.y)
+        end
+      end
     end
   end
 end
