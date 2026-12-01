@@ -26,13 +26,15 @@ function _init()
     snowing = false,
     scrolling = true,
     agua = {},
-    aguaVals = {x = 0, y = 0, t = 0, spr = 1},
+    -- spr 1 to 5 for opaque water, 17 to 21 for semi-transparent
+    aguaVals = {x = 0, y = 0, t = 0, spr = 17},
     worldPos = {x = 0, y = 0},
     map = {},
     compDest = {
       x = 0,
       y = 0
-    }
+    },
+    scroll = {}
   }
   State.flakesTween = tween.new(10, State.flakeNum, {currFlakes = State.flakeNum.maxFlakes}, 'inCubic')
   WaterBGInit()
@@ -174,8 +176,8 @@ function WaterDraw(dt)
   if State.time > State.aguaVals.t + 0.2 then
     State.aguaVals.t = State.time
     State.aguaVals.spr += 1
-    if State.aguaVals.spr > 5 then
-      State.aguaVals.spr = 1
+    if State.aguaVals.spr > 21 then
+      State.aguaVals.spr = 17
     end
   end
   for i=1, #State.agua do
@@ -265,7 +267,51 @@ function IslandMaker(x, y, w, h)
   --local br = gfx.spr(43, x + 16 + 16 * w, y + 16 + 16 * h)
 end
 
---IslandMaker(State.worldPos.x, State.worldPos.y)
+function ScrollMaker(x, y, w, h)
+  local x = x
+  local y = y
+  local w = w
+  local h = h
+  local tl = {
+    x = x,
+    y = y,
+    spr = 55
+  }
+  for i=1, w do
+    for j=1, h do
+    local top = {
+      spr = 66,
+      x = x + 16 * i,
+      y = y
+    }
+    table.insert(State.scroll, top)
+    local bot = {
+      spr = 98,
+      x = x + 16 * i,
+      y = y + 16 + 16 * w
+    }
+    end
+  end
+  table.insert(State.scroll, tl)
+  local tr = {
+    x = x + 16 + 16 * w,
+    y = y,
+    spr = 57
+  }
+  table.insert(State.scroll, tr)
+  local bl = {
+    x = x, 
+    y = y + 16 + 16 * h,
+    spr = 97
+  }
+  table.insert(State.scroll, bl)
+  local br = {
+    x = x + 16 + 16 * w,
+    y = y + 16 + 16 * h,
+    spr = 99
+  }
+  table.insert(State.scroll, br)
+end
 
 function MapDraw(map)
   local map = map
@@ -278,23 +324,23 @@ function MapDraw(map)
   end
 end
 
-function InputHandler(dt)
+function InputHandler(dt, inputFactor)
   if State.scrolling then
     if input.held(input.LEFT) then
-      State.aguaVals.x += dt * 30
-      State.worldPos.x += dt * 30
+      State.aguaVals.x += dt * inputFactor
+      State.worldPos.x += dt * inputFactor
     end
     if input.held(input.RIGHT) then
-      State.aguaVals.x -= dt * 30
-      State.worldPos.x -= dt * 30
+      State.aguaVals.x -= dt * inputFactor
+      State.worldPos.x -= dt * inputFactor
     end
     if input.held(input.UP) then
-      State.aguaVals.y += dt * 30
-      State.worldPos.y += dt * 30
+      State.aguaVals.y += dt * inputFactor
+      State.worldPos.y += dt * inputFactor
     end
     if input.held(input.DOWN) then
-      State.aguaVals.y -= dt * 30
-      State.worldPos.y -= dt * 30
+      State.aguaVals.y -= dt * inputFactor
+      State.worldPos.y -= dt * inputFactor
     end
     if input.pressed(input.BTN1) then
       print("worldPos.x: " .. State.worldPos.x)
@@ -315,6 +361,7 @@ local dXY = {x = 16 * 18, y = 16}
 
 function Compass(dest)
   local compassDisplay = gfx.sspr(0, 32, 96, 32, 7 * 16, 0)
+  local compassFlair = gfx.spr(44, (7 * 16) + 40, 8)
   -- establish radius of compass
   local radius = 7
   -- define center of compass as a vector
@@ -442,7 +489,7 @@ end
 
 function _update(dt)
   State.time += dt
-  InputHandler(dt)
+  InputHandler(dt, 60)
   if input.pressed(input.BTN1) then
     if State.raining then
       dropsTween = tween.new(10, drops, {currDrops = 0}, 'outCubic')
@@ -451,7 +498,8 @@ function _update(dt)
 end
 
 function _draw(dt)
-  gfx.clear(gfx.COLOR_BLACK)
+  --gfx.clear(gfx.COLOR_BLACK)
+  gfx.clear(gfx.COLOR_INDIGO)
   dandelion.DrawExcept()
   WaterDraw(dt)
   MapDraw(State.map)
