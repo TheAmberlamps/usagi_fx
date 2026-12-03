@@ -34,13 +34,15 @@ function _init()
       x = 0,
       y = 0
     },
-    scroll = {}
+    scroll = {},
+    scrollText = {"test TEST"},
   }
   State.flakesTween = tween.new(10, State.flakeNum, {currFlakes = State.flakeNum.maxFlakes}, 'inCubic')
   WaterBGInit()
   IslandMaker(200, 200, 4, 2)
   State.compDest.x = 200 + 4 / 2 * 16 + 16
   State.compDest.y = 200 + 2 / 2 * 16 + 16
+  ScrollMaker(48, 48, 3, 5)
 end
 
 function Rain(dt)
@@ -275,32 +277,51 @@ function ScrollMaker(x, y, w, h)
   local tl = {
     x = x,
     y = y,
-    spr = 55
+    spr = 65
   }
+  table.insert(State.scroll, tl)
   for i=1, w do
     for j=1, h do
-    local top = {
-      spr = 66,
-      x = x + 16 * i,
-      y = y
-    }
-    table.insert(State.scroll, top)
-    local bot = {
-      spr = 98,
-      x = x + 16 * i,
-      y = y + 16 + 16 * w
-    }
+      local top = {
+        spr = 66,
+        x = x + 16 * i,
+        y = y
+      }
+      table.insert(State.scroll, top)
+      local bot = {
+        spr = 98,
+        x = x + 16 * i,
+        y = y + 48 + 16 * w
+      }
+      table.insert(State.scroll, bot)
+      local left = {
+        spr = 81,
+        x = x,
+        y = y + 16 * j
+      }
+      table.insert(State.scroll, left)
+      local right = {
+        spr = 83,
+        x = x + 16 + 16 * w,
+        y = y + 16 * j
+      }
+      table.insert(State.scroll, right)
+      local center = {
+        spr = 82,
+        x = x + 16 * i,
+        y = y + 16 * j
+      }
+      table.insert(State.scroll, center)
     end
   end
-  table.insert(State.scroll, tl)
   local tr = {
     x = x + 16 + 16 * w,
     y = y,
-    spr = 57
+    spr = 67
   }
   table.insert(State.scroll, tr)
   local bl = {
-    x = x, 
+    x = x,
     y = y + 16 + 16 * h,
     spr = 97
   }
@@ -311,6 +332,36 @@ function ScrollMaker(x, y, w, h)
     spr = 99
   }
   table.insert(State.scroll, br)
+  local emblem = {
+    spr = 56,
+    x = x + 8,
+    y = y + 8
+  }
+  table.insert(State.scroll, emblem)
+end
+
+function ScrollDraw(map)
+  local map = map
+  for i=1, #map do
+    --print(type(map[i].spr))
+    if map[i].spr ~= 65 and map[i].spr ~= 66 and map[i].spr ~= 81 and map[i].spr ~= 82 then
+      local offSetX = 1
+      local offSetY = 1
+      if map[i].spr == 67 then
+        offSetY = 0
+      end
+      if map[i].spr == 97 then
+        offSetX = 0
+      end
+      gfx.spr_ex(map[i].spr, map[i].x + offSetX, map[i].y + offSetY, false, false, 0, gfx.COLOR_BROWN, 1)
+    end
+    gfx.spr(map[i].spr, map[i].x, map[i].y)
+  end
+  local text = State.scrollText[1]
+  --print(text)
+  gfx.text(text, 64, 64, gfx.COLOR_BLACK)
+  gfx.spr(58, 64, 84 - 4)
+  gfx.text("x " .. 75, 64 + 16, 84, gfx.COLOR_BLACK)
 end
 
 function MapDraw(map)
@@ -361,7 +412,7 @@ local dXY = {x = 16 * 18, y = 16}
 
 function Compass(dest)
   local compassDisplay = gfx.sspr(0, 32, 96, 32, 7 * 16, 0)
-  local compassFlair = gfx.spr(44, (7 * 16) + 40, 8)
+  local compassFlair = gfx.spr(44, (7 * 16) + 41, 8)
   -- establish radius of compass
   local radius = 7
   -- define center of compass as a vector
@@ -504,6 +555,7 @@ function _draw(dt)
   WaterDraw(dt)
   MapDraw(State.map)
   Compass(State.compDest)
+  ScrollDraw(State.scroll)
   if State.raining then
     dropsTween:update(dt)
     drops.currDrops = math.floor(drops.currDrops)
