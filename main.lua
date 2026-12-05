@@ -30,6 +30,7 @@ function _init()
     aguaVals = {x = 0, y = 0, t = 0, spr = 17},
     worldPos = {x = 0, y = 0},
     map = {},
+    upperMap = {},
     compDest = {
       x = 0,
       y = 0
@@ -201,6 +202,12 @@ function IslandMaker(x, y, w, h)
     y = y 
   }
   table.insert(State.map, tl)
+  local uTl = {
+    spr = 69,
+    x = x,
+    y = y
+  }
+  table.insert(State.upperMap, uTl)
   for i=1, w do
     for j=1, h do
       local centerVal = 26
@@ -213,14 +220,14 @@ function IslandMaker(x, y, w, h)
         x = x + 16 * i,
         y = y + 16 * j
       }
-      table.insert(State.map, center)
+      table.insert(State.upperMap, center)
     end
     local top = {
-      spr = 10,
+      spr = 70,
       x = x + 16 * i,
       y = y
     }
-    table.insert(State.map, top)
+    table.insert(State.upperMap, top)
     --local top = gfx.spr(10, x + 16 * i, y)
     local bot = {
       spr = 42,
@@ -228,6 +235,12 @@ function IslandMaker(x, y, w, h)
       y = y + 16 + 16 * h
     }
     table.insert(State.map, bot)
+    local uBot = {
+      spr = 102,
+      x = x + 16 * i,
+      y = y + 16 + 16 * h
+    }
+    table.insert(State.upperMap, uBot)
     --local bot = gfx.spr(42, x + 16 * i, y + 16 + 16 * w)
   end
   for i=1, h do
@@ -237,6 +250,12 @@ function IslandMaker(x, y, w, h)
       y = y + 16 * i
     }
     table.insert(State.map, left)
+    local uLeft = {
+      spr = 85,
+      x = x,
+      y = y + 16 * i
+    }
+    table.insert(State.upperMap, uLeft)
     --local left = gfx.spr(25, x, y + 16 * i)
     local right = {
       spr = 27,
@@ -244,6 +263,12 @@ function IslandMaker(x, y, w, h)
       y = y + 16 * i
     }
     table.insert(State.map, right)
+    local uRight = {
+      spr = 87,
+      x = x + 16 + 16 * w,
+      y = y + 16 * i
+    }
+    table.insert(State.upperMap, uRight)
     --local right = gfx.spr(27, x + 16 + 16 * w, y + 16 * i)
   end
   local tr = {
@@ -252,6 +277,12 @@ function IslandMaker(x, y, w, h)
     y = y
   }
   table.insert(State.map, tr)
+  local uTr = {
+    spr = 71,
+    x = x + 16 + 16 * w,
+    y = y
+  }
+  table.insert(State.upperMap, uTr)
   --local tr = gfx.spr(11, x + 16 + 16 * w, y)
   local bl = {
     spr = 41,
@@ -259,6 +290,12 @@ function IslandMaker(x, y, w, h)
     y = y + 16 + 16 * h
   }
   table.insert(State.map, bl)
+  local uBl = {
+    spr = 101,
+    x = x,
+    y = y + 16 + 16 * h
+  }
+  table.insert(State.upperMap, uBl)
   --local bl = gfx.spr(41, x, y + 16 + 16 * h)
   local br = {
     spr = 43,
@@ -266,6 +303,12 @@ function IslandMaker(x, y, w, h)
     y = y + 16 + 16 * h
   }
   table.insert(State.map, br)
+  local uBr = {
+    spr = 103,
+    x = x + 16 + 16 * w,
+    y = y + 16 + 16 * h
+  }
+  table.insert(State.upperMap, uBr)
   --local br = gfx.spr(43, x + 16 + 16 * w, y + 16 + 16 * h)
 end
 
@@ -552,8 +595,11 @@ function _draw(dt)
   --gfx.clear(gfx.COLOR_BLACK)
   gfx.clear(gfx.COLOR_INDIGO)
   dandelion.DrawExcept()
-  WaterDraw(dt)
+  -- map should do initial draw, then water should draw, and finally a third pass to draw land that's over water.
+  -- this would be a lot goddamn easier if z-index existed, should ask about that on the discord
   MapDraw(State.map)
+  WaterDraw(dt)
+  MapDraw(State.upperMap)
   Compass(State.compDest)
   ScrollDraw(State.scroll)
   if State.raining then
