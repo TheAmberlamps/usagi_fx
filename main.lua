@@ -20,7 +20,10 @@ function _init()
     raindrops = {},
     droplets = {},
     snowflakes = {},
-    flakeNum = {currFlakes = 1, maxFlakes = 75},
+    flakeNum = {
+      currFlakes = 1,
+      maxFlakes = 75
+    },
     flakesTween = nil,
     raining = false,
     snowing = false,
@@ -35,15 +38,19 @@ function _init()
       x = 0,
       y = 0
     },
-    scroll = {},
-    scrollText = {"test TEST"},
+    scroll = {
+      map = {},
+      text = "this_is_the_test_text,_a_string_that_is_longer_than_can_be_supported_without_overrunning_the_scroll",--"this is the test text",
+      width = 0,
+      height = 0
+    },
   }
   State.flakesTween = tween.new(10, State.flakeNum, {currFlakes = State.flakeNum.maxFlakes}, 'inCubic')
   WaterBGInit()
   IslandMaker(200, 200, 4, 2)
   State.compDest.x = 200 + 4 / 2 * 16 + 16
   State.compDest.y = 200 + 2 / 2 * 16 + 16
-  ScrollMaker(48, 48, 3, 5)
+  ScrollMaker(48, 32, 3, 5)
 end
 
 function Rain(dt)
@@ -314,15 +321,19 @@ end
 
 function ScrollMaker(x, y, w, h)
   local x = x
+  State.scroll.x = x
   local y = y
+  State.scroll.y = y
   local w = w
+  State.scroll.width = w
   local h = h
+  State.scroll.height = h
   local tl = {
     x = x,
     y = y,
     spr = 65
   }
-  table.insert(State.scroll, tl)
+  table.insert(State.scroll.map, tl)
   for i=1, w do
     for j=1, h do
       local top = {
@@ -330,31 +341,31 @@ function ScrollMaker(x, y, w, h)
         x = x + 16 * i,
         y = y
       }
-      table.insert(State.scroll, top)
+      table.insert(State.scroll.map, top)
       local bot = {
         spr = 98,
         x = x + 16 * i,
         y = y + 48 + 16 * w
       }
-      table.insert(State.scroll, bot)
+      table.insert(State.scroll.map, bot)
       local left = {
         spr = 81,
         x = x,
         y = y + 16 * j
       }
-      table.insert(State.scroll, left)
+      table.insert(State.scroll.map, left)
       local right = {
         spr = 83,
         x = x + 16 + 16 * w,
         y = y + 16 * j
       }
-      table.insert(State.scroll, right)
+      table.insert(State.scroll.map, right)
       local center = {
         spr = 82,
         x = x + 16 * i,
         y = y + 16 * j
       }
-      table.insert(State.scroll, center)
+      table.insert(State.scroll.map, center)
     end
   end
   local tr = {
@@ -362,25 +373,25 @@ function ScrollMaker(x, y, w, h)
     y = y,
     spr = 67
   }
-  table.insert(State.scroll, tr)
+  table.insert(State.scroll.map, tr)
   local bl = {
     x = x,
     y = y + 16 + 16 * h,
     spr = 97
   }
-  table.insert(State.scroll, bl)
+  table.insert(State.scroll.map, bl)
   local br = {
     x = x + 16 + 16 * w,
     y = y + 16 + 16 * h,
     spr = 99
   }
-  table.insert(State.scroll, br)
+  table.insert(State.scroll.map, br)
   local emblem = {
     spr = 56,
     x = x + 8,
     y = y + 8
   }
-  table.insert(State.scroll, emblem)
+  table.insert(State.scroll.map, emblem)
 end
 
 function ScrollDraw(map)
@@ -400,11 +411,68 @@ function ScrollDraw(map)
     end
     gfx.spr(map[i].spr, map[i].x, map[i].y)
   end
-  local text = State.scrollText[1]
-  --print(text)
-  gfx.text(text, 64, 64, gfx.COLOR_BLACK)
-  gfx.spr(58, 64, 84 - 4)
-  gfx.text("x " .. 75, 64 + 16, 84, gfx.COLOR_BLACK)
+  local text = State.scroll.text
+  local textDivs = math.ceil(#text / 16)
+  print(textDivs)
+  local width = (State.scroll.width + 1) * 16
+  print("width: " .. width)
+  local height = State.scroll.height
+  local textW, textH = usagi.measure_text(text)
+  -- ok... so first we need the width / height of the scroll
+  -- next, we measure the text and see if it exceeds the width of the scroll
+  -- if so, text should be broken into multiple shorter lengths
+  -- use a for loop to break the string down into multiple sub-strings, store them locally and then use another for loop to draw the text at the approapriate x/y
+  -- should be able to do this all in a single loop
+  -- well this 'works' but it truncates words and starts lines with empty spaces
+  -- new solution... measure text blocks incrementally 
+  --local divisions = math.ceil(#text / 16)
+  --[[for i=1, 1 do
+    local endIndex = i * 16
+    local startIndex = endIndex - 15
+    local textPiece = text:sub(startIndex, endIndex)
+    gfx.text(textPiece, State.scroll.x + 8, State.scroll.y + (16 * i), gfx.COLOR_BLACK)
+  end]]
+  local test = text:find("_")
+  print(test)
+  local textLine = ""
+  local startInd = 1
+  local textCols = 1
+  while #text > 0 do
+    local newInd = text:find("_")
+    if newInd then
+      local textExcerpt = text:sub(startInd, newInd)
+      local lineW, lineH = usagi.measure_text(textLine)
+      local exW, exH = usagi.measure_text(textExcerpt)
+      local widthCheck = lineW + exW
+      if widthCheck <= width then
+        textLine = textLine .. text:sub(startInd, newInd)
+        text = text:sub(newInd + 1, -1)
+      else
+        gfx.text(textLine, State.scroll.x + 8, State.scroll.y + 16 + (16 * textCols), gfx.COLOR_BLACK)
+        textCols += 1
+        textLine = ""
+      end
+      if textCols >= height then
+        print("reeeee")
+      end
+      -- well the text is updating correctly, but textLine isn't... at least not past the first pass
+      -- I must be fucking up the indices somehow
+      -- well the good news is that this should work properly once I solve the update issue and turn this into a while loop
+      -- lol well of course I'm fucking up indices, i keep truncating sections of the string and changing them...
+      -- so, after textLine gets updated it should be measured using measure_text
+      -- actually, that's backwards... the potential concatenated addition should be measured and added to the measurement of textLine to see if that addition would cause the text to overrun
+      -- if not, add it and move on, but if so, draw the line of text and start a new textLine
+      -- i may have to store the text lines in a table but I'm not 100% on that, and it would mean another loop
+      -- nope, just conditionally draw text, no storage needed
+      -- next up, check if text runs off the bottom of the scroll, and work out a system to address what happens if it does
+    else
+      gfx.text(textLine, State.scroll.x + 8, State.scroll.y + 16 + (16 * textCols), gfx.COLOR_BLACK)
+      gfx.text(text:sub(1, -1), State.scroll.x + 8, State.scroll.y + 16 + (16 * (textCols + 1)), gfx.COLOR_BLACK)
+      text = ""
+    end
+  end
+  --gfx.spr(58, 64, 84 - 4)
+  --gfx.text("x " .. 75, 64 + 16, 84, gfx.COLOR_BLACK)
 end
 
 function MapDraw(map)
@@ -601,7 +669,7 @@ function _draw(dt)
   WaterDraw(dt)
   MapDraw(State.upperMap)
   Compass(State.compDest)
-  ScrollDraw(State.scroll)
+  ScrollDraw(State.scroll.map)
   if State.raining then
     dropsTween:update(dt)
     drops.currDrops = math.floor(drops.currDrops)
