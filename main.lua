@@ -44,6 +44,7 @@ function _init()
       width = 0,
       height = 0
     },
+    fish = {}
   }
   State.flakesTween = tween.new(10, State.flakeNum, {currFlakes = State.flakeNum.maxFlakes}, 'inCubic')
   WaterBGInit()
@@ -51,6 +52,7 @@ function _init()
   State.compDest.x = 200 + 4 / 2 * 16 + 16
   State.compDest.y = 200 + 2 / 2 * 16 + 16
   ScrollMaker(48, 32, 3, 5)
+  FishMaker(48, 16, 22)
 end
 
 function Rain(dt)
@@ -194,6 +196,26 @@ function WaterDraw(dt)
     local newX = math.floor(State.agua[i].x + State.aguaVals.x)
     local newY = math.floor(State.agua[i].y + State.aguaVals.y)
     gfx.spr(State.aguaVals.spr, newX, newY)
+  end
+end
+
+function FishMaker(x, y, s)
+  local fish = {
+    x = x,
+    y = y,
+    spr = s,
+    flip = false
+  }
+  table.insert(State.fish, fish)
+end
+
+function FishDraw(fish)
+  for i=1, #fish do
+    local xPos = fish[i].x + State.worldPos.x
+    local yPos = fish[i].y + State.worldPos.y
+    if xPos > -16 and xPos < gameW and yPos > -16 and yPos < gameH then
+      gfx.spr_ex(fish[i].spr, xPos, yPos, fish[i].flip, false, 0, gfx.COLOR_TRUE_WHITE, 1)
+    end
   end
 end
 
@@ -447,13 +469,13 @@ function ScrollDraw(map)
       if widthCheck <= width then
         textLine = textLine .. text:sub(startInd, newInd)
         text = text:sub(newInd + 1, -1)
-      else
+      elseif textCols <= height then
         gfx.text(textLine, State.scroll.x + 8, State.scroll.y + 16 + (16 * textCols), gfx.COLOR_BLACK)
         textCols += 1
         textLine = ""
-      end
-      if textCols >= height then
-        print("reeeee")
+      else
+        text = ""
+        gfx.spr(6, State.scroll.x + State.scroll.width * 16 + 8, State.scroll.y + (State.scroll.height + 1) * 16 - 4)
       end
       -- well the text is updating correctly, but textLine isn't... at least not past the first pass
       -- I must be fucking up the indices somehow
@@ -516,6 +538,9 @@ function InputHandler(dt, inputFactor)
         end
       end
     end
+  end
+  if input.pressed(input.MOUSE_LEFT) then
+    local x, y = input.mouse()
   end
 end
 
@@ -666,6 +691,7 @@ function _draw(dt)
   -- map should do initial draw, then water should draw, and finally a third pass to draw land that's over water.
   -- this would be a lot goddamn easier if z-index existed, should ask about that on the discord
   MapDraw(State.map)
+  FishDraw(State.fish)
   WaterDraw(dt)
   MapDraw(State.upperMap)
   Compass(State.compDest)
