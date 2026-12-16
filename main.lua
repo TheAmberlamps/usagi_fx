@@ -40,7 +40,8 @@ function _init()
     },
     scroll = {
       map = {},
-      text = "this_is_the_test_text,_a_string_that_is_longer_than_can_be_supported_without_overrunning_the_scroll",--"this is the test text",
+      page = 1,
+      text = "this is the test text, a string that is longer than can be supported without overrunning the scroll",--"this is the test text",
       width = 0,
       height = 0
     },
@@ -434,10 +435,9 @@ function ScrollDraw(map)
     gfx.spr(map[i].spr, map[i].x, map[i].y)
   end
   local text = State.scroll.text
+  text = text:gsub(" ", "_")
   local textDivs = math.ceil(#text / 16)
-  print(textDivs)
   local width = (State.scroll.width + 1) * 16
-  print("width: " .. width)
   local height = State.scroll.height
   local textW, textH = usagi.measure_text(text)
   -- ok... so first we need the width / height of the scroll
@@ -454,8 +454,6 @@ function ScrollDraw(map)
     local textPiece = text:sub(startIndex, endIndex)
     gfx.text(textPiece, State.scroll.x + 8, State.scroll.y + (16 * i), gfx.COLOR_BLACK)
   end]]
-  local test = text:find("_")
-  print(test)
   local textLine = ""
   local startInd = 1
   local textCols = 1
@@ -470,7 +468,7 @@ function ScrollDraw(map)
         textLine = textLine .. text:sub(startInd, newInd)
         text = text:sub(newInd + 1, -1)
       elseif textCols <= height then
-        gfx.text(textLine, State.scroll.x + 8, State.scroll.y + 16 + (16 * textCols), gfx.COLOR_BLACK)
+        gfx.text(textLine:gsub("_", " "), State.scroll.x + 8, State.scroll.y + 16 + (16 * textCols), gfx.COLOR_BLACK)
         textCols += 1
         textLine = ""
       else
