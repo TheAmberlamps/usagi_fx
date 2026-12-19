@@ -41,9 +41,10 @@ function _init()
     scroll = {
       map = {},
       page = 1,
-      text = "this is the test text, a string that is longer than can be supported without overrunning the scroll",--"this is the test text",
+      text = "",
       width = 0,
-      height = 0
+      height = 0,
+      parsed = {}
     },
     fish = {}
   }
@@ -52,7 +53,7 @@ function _init()
   IslandMaker(200, 200, 4, 2)
   State.compDest.x = 200 + 4 / 2 * 16 + 16
   State.compDest.y = 200 + 2 / 2 * 16 + 16
-  ScrollMaker(48, 32, 3, 5)
+  ScrollMaker(48, 32, 3, 5, "this is the test text, a string that is longer than can be supported without overrunning the scroll. I am adding this to it in order to have enough text to spill across three pages.")
   FishMaker(48, 16, 22)
 end
 
@@ -205,7 +206,8 @@ function FishMaker(x, y, s)
     x = x,
     y = y,
     spr = s,
-    flip = false
+    flip = false,
+    tween = nil
   }
   table.insert(State.fish, fish)
 end
@@ -342,7 +344,7 @@ function IslandMaker(x, y, w, h)
   --local br = gfx.spr(43, x + 16 + 16 * w, y + 16 + 16 * h)
 end
 
-function ScrollMaker(x, y, w, h)
+function ScrollMaker(x, y, w, h, t)
   local x = x
   State.scroll.x = x
   local y = y
@@ -351,6 +353,35 @@ function ScrollMaker(x, y, w, h)
   State.scroll.width = w
   local h = h
   State.scroll.height = h
+  local text = t
+  State.scroll.text = text
+  text = text:gsub(" ", "_")
+  local width = (State.scroll.width + 1) * 16
+  local height = State.scroll.height
+  local textLine = ""
+  local startInd = 1
+  while #text > 0 do
+    local newInd = text:find("_")
+    if newInd then
+      local textExcerpt = text:sub(startInd, newInd)
+      local lineW, lineH = usagi.measure_text(textLine)
+      local exW, exH = usagi.measure_text(textExcerpt)
+      local widthCheck = lineW + exW
+      if widthCheck <= width then
+        textLine = textLine .. text:sub(startInd, newInd)
+        text = text:sub(newInd + 1, -1)
+      else
+        textLine = textLine:gsub("_", " ")
+        table.insert(State.scroll.parsed, textLine)
+        textLine = ""
+      end
+    else
+      textLine = textLine:gsub("_", " ")
+      table.insert(State.scroll.parsed, textLine)
+      table.insert(State.scroll.parsed, text)
+      text = ""
+    end
+  end
   local tl = {
     x = x,
     y = y,
@@ -368,7 +399,7 @@ function ScrollMaker(x, y, w, h)
       local bot = {
         spr = 98,
         x = x + 16 * i,
-        y = y + 48 + 16 * w
+        y = y + 16 + 16 * h
       }
       table.insert(State.scroll.map, bot)
       local left = {
@@ -434,65 +465,22 @@ function ScrollDraw(map)
     end
     gfx.spr(map[i].spr, map[i].x, map[i].y)
   end
-  local text = State.scroll.text
-  text = text:gsub(" ", "_")
-  local textDivs = math.ceil(#text / 16)
-  local width = (State.scroll.width + 1) * 16
+  local page = State.scroll.page
   local height = State.scroll.height
-  local textW, textH = usagi.measure_text(text)
-  -- ok... so first we need the width / height of the scroll
-  -- next, we measure the text and see if it exceeds the width of the scroll
-  -- if so, text should be broken into multiple shorter lengths
-  -- use a for loop to break the string down into multiple sub-strings, store them locally and then use another for loop to draw the text at the approapriate x/y
-  -- should be able to do this all in a single loop
-  -- well this 'works' but it truncates words and starts lines with empty spaces
-  -- new solution... measure text blocks incrementally 
-  --local divisions = math.ceil(#text / 16)
-  --[[for i=1, 1 do
-    local endIndex = i * 16
-    local startIndex = endIndex - 15
-    local textPiece = text:sub(startIndex, endIndex)
-    gfx.text(textPiece, State.scroll.x + 8, State.scroll.y + (16 * i), gfx.COLOR_BLACK)
-  end]]
-  local textLine = ""
-  local startInd = 1
-  local textCols = 1
-  while #text > 0 do
-    local newInd = text:find("_")
-    if newInd then
-      local textExcerpt = text:sub(startInd, newInd)
-      local lineW, lineH = usagi.measure_text(textLine)
-      local exW, exH = usagi.measure_text(textExcerpt)
-      local widthCheck = lineW + exW
-      if widthCheck <= width then
-        textLine = textLine .. text:sub(startInd, newInd)
-        text = text:sub(newInd + 1, -1)
-      elseif textCols <= height then
-        gfx.text(textLine:gsub("_", " "), State.scroll.x + 8, State.scroll.y + 16 + (16 * textCols), gfx.COLOR_BLACK)
-        textCols += 1
-        textLine = ""
-      else
-        text = ""
-        gfx.spr(6, State.scroll.x + State.scroll.width * 16 + 8, State.scroll.y + (State.scroll.height + 1) * 16 - 4)
-      end
-      -- well the text is updating correctly, but textLine isn't... at least not past the first pass
-      -- I must be fucking up the indices somehow
-      -- well the good news is that this should work properly once I solve the update issue and turn this into a while loop
-      -- lol well of course I'm fucking up indices, i keep truncating sections of the string and changing them...
-      -- so, after textLine gets updated it should be measured using measure_text
-      -- actually, that's backwards... the potential concatenated addition should be measured and added to the measurement of textLine to see if that addition would cause the text to overrun
-      -- if not, add it and move on, but if so, draw the line of text and start a new textLine
-      -- i may have to store the text lines in a table but I'm not 100% on that, and it would mean another loop
-      -- nope, just conditionally draw text, no storage needed
-      -- next up, check if text runs off the bottom of the scroll, and work out a system to address what happens if it does
-    else
-      gfx.text(textLine, State.scroll.x + 8, State.scroll.y + 16 + (16 * textCols), gfx.COLOR_BLACK)
-      gfx.text(text:sub(1, -1), State.scroll.x + 8, State.scroll.y + 16 + (16 * (textCols + 1)), gfx.COLOR_BLACK)
-      text = ""
+  local text = State.scroll.text
+  for i=1, height do
+    if State.scroll.parsed[i + (page - 1) * height] then
+      gfx.text(State.scroll.parsed[i + (page - 1) * height], State.scroll.x + 8, State.scroll.y + 16 + (16 * i), gfx.COLOR_BLACK)
     end
   end
-  --gfx.spr(58, 64, 84 - 4)
-  --gfx.text("x " .. 75, 64 + 16, 84, gfx.COLOR_BLACK)
+  -- these buttons are going to have to be stored to be used properly
+  -- I suppose I could just measure their location based on scroll properties actually
+  if page < math.ceil(#State.scroll.parsed / height) then
+    gfx.spr(6, State.scroll.x + State.scroll.width * 16 + 8, State.scroll.y + (State.scroll.height + 1) * 16 - 4)
+  end
+  if page > 1 then
+    gfx.spr_ex(6, State.scroll.x + State.scroll.width * 16 + 8, State.scroll.y + State.scroll.height * 16 - 4, true, false, 0, gfx.COLOR_TRUE_WHITE, 1)
+  end
 end
 
 function MapDraw(map)
@@ -535,10 +523,40 @@ function InputHandler(dt, inputFactor)
           print("mapY: " .. State.map[i].y + State.worldPos.y)
         end
       end
+      local w1, h1 = usagi.measure_text("Hi_how_are_you")
+      local w2, h2 = usagi.measure_text("Hi how are you")
+      print("Width difference: " .. w1 - w2)
     end
   end
-  if input.pressed(input.MOUSE_LEFT) then
+  if input.mouse_pressed(input.MOUSE_LEFT) then
+    local pagesCheck = math.ceil(#State.scroll.parsed / State.scroll.height)
+    print(pagesCheck)
     local x, y = input.mouse()
+    local rectX = State.scroll.x + State.scroll.width * 16 + 8
+    local rectYF = State.scroll.y + (State.scroll.height + 1) * 16 - 4
+    local rectYB = State.scroll.y + State.scroll.height * 16 - 4
+    local mouseObj = {x = x, y = y}
+    local rectObjF = {x = rectX, y = rectYF, w = 16, h = 16}
+    local rectObjB = {x = rectX, y = rectYB, w = 16, h = 16}
+    local pointCheckF = util.point_in_rect(mouseObj, rectObjF)
+    local pointCheckB = util.point_in_rect(mouseObj, rectObjB)
+    if pointCheckF == true then
+      local checker = gfx.get_px(x, y)
+      local r, g, b, ind = gfx.get_px(x, y)
+      print("r: " .. tostring(r))
+      print("g: " .. tostring(g))
+      print("b: " .. tostring(b))
+      print("ind: " .. tostring(ind))
+      if checker == 20 then
+        State.scroll.page += 1
+      end
+    end
+    if pointCheckB == true then
+      local checker = gfx.get_px(x, y)
+      if checker == 20 then
+        State.scroll.page -= 1
+      end
+    end
   end
 end
 
